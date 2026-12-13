@@ -1,0 +1,86 @@
+# Upgrades every installed devkit tool, showing the installed and latest
+# version of each. Tools that are not installed are skipped.
+#
+# "Latest" is the newest version in winget's online catalog (or, for Go tools,
+# on the Go module proxy): the version an upgrade gets you.
+
+$ErrorActionPreference = "Stop"
+
+$ScriptsDir = Join-Path $PSScriptRoot "scripts"
+. "$ScriptsDir\common.ps1"
+
+Assert-Winget
+
+# PowerShell goes through its own script, which handles upgrading the running shell
+& "$ScriptsDir\install-powershell-core.ps1"
+if ($LASTEXITCODE -eq $RebootRequiredExitCode) {
+    Write-Host "Run update-tools again from the new window to upgrade the rest."
+    exit 0
+}
+
+$failed = @()
+$rebootNeeded = $false
+
+foreach ($tool in Get-ToolCatalog) {
+    Write-Host ""
+    if (-not (Test-ToolInstalled $tool)) {
+        Write-Host "$($tool.Name): not installed, skipping."
+        continue
+    }
+
+    $current = Get-ToolVersion $tool
+    $latest = Get-ToolLatestVersion $tool
+    Write-Host "$($tool.Name)  installed: $current  latest: $latest"
+
+    try {
+        if ($tool.WingetId) {
+            winget upgrade --id $tool.WingetId --exact --silent --source winget --accept-source-agreements --accept-package-agreements | Out-Null
+            $code = $LASTEXITCODE
+            if ($code -eq $WingetNoUpgrade) {
+                Write-Host "OK: $($tool.Name) is up to date."
+                continue
+            }
+            if ($code -eq $WingetNotInstalled) {
+                Write-Host "$($tool.Name) was not installed through winget, so it cannot be upgraded here." -ForegroundColor Yellow
+                continue
+            }
+            if ($code -eq $WingetTechMismatch) {
+                Write-Host "$($tool.Name) has an update that winget cannot install over this copy. Uninstall it and run setup again to get it." -ForegroundColor Yellow
+                continue
+            }
+            if ($code -eq $WingetRebootRequired) {
+                $rebootNeeded = $true
+            }
+            elseif ($code -ne 0) {
+                throw "winget exit code $code"
+            }
+        }
+        else {
+            if ($current -eq $latest) {
+                Write-Host "OK: $($tool.Name) is up to date."
+                continue
+            }
+            & go install "$($tool.GoModule)@latest"
+            if ($LASTEXITCODE -ne 0) {
+                throw "go install exit code $LASTEXITCODE"
+            }
+        }
+
+        & "$ScriptsDir\refresh-path.ps1"
+        Write-Host "OK: $($tool.Name) upgraded $current -> $(Get-ToolVersion $tool)."
+    }
+    catch {
+        Write-Host "FAILED: $($tool.Name) could not be upgraded ($_)." -ForegroundColor Red
+        $failed += $tool.Name
+    }
+}
+
+Write-Host ""
+if ($rebootNeeded) {
+    Write-Host "Some upgrades need a restart to finish." -ForegroundColor Yellow
+}
+if ($failed.Count -gt 0) {
+    Write-Host "Failed: $($failed -join ', ')" -ForegroundColor Red
+    exit 1
+}
+Write-Host "OK: Tools upgraded successfully."
