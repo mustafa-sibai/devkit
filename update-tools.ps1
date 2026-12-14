@@ -125,3 +125,4 @@ if ($failed.Count -gt 0) {
     exit 1
 }
 Write-Host "OK: Tools upgraded successfully."
+exit 0
