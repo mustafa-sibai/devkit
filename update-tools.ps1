@@ -17,16 +17,25 @@ $ErrorActionPreference = "Stop"
 # --- Pull the latest devkit --------------------------------------------------
 
 if (git -C $PSScriptRoot remote) {
-    Write-Host "Updating devkit..."
+    Write-Host "Pulling latest devkit from git..."
     $before = git -C $PSScriptRoot rev-parse HEAD
     git -C $PSScriptRoot pull --ff-only --quiet
     if ($LASTEXITCODE -ne 0) {
-        Write-Warning "Could not update devkit; using the copy in $PSScriptRoot."
+        Write-Warning "Could not pull devkit; using the copy in $PSScriptRoot."
     }
-    elseif ((git -C $PSScriptRoot rev-parse HEAD) -ne $before) {
-        # This script changed on disk: run the new copy instead
-        & $PSCommandPath @PSBoundParameters
-        exit $LASTEXITCODE
+    else {
+        $after = git -C $PSScriptRoot rev-parse HEAD
+        if ($after -eq $before) {
+            Write-Host "OK: devkit is up to date."
+        }
+        else {
+            $shortBefore = git -C $PSScriptRoot rev-parse --short $before
+            $shortAfter = git -C $PSScriptRoot rev-parse --short $after
+            Write-Host "OK: devkit updated $shortBefore -> $shortAfter."
+            # This script may have changed on disk: run the new copy instead
+            & $PSCommandPath @PSBoundParameters
+            exit $LASTEXITCODE
+        }
     }
 }
 
