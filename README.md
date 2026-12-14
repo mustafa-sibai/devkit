@@ -62,6 +62,8 @@ update-tools:
 | `air` | Air, live reload for Go (needs `go`) |
 | `bun` | Bun |
 | `task` | Task |
+| `terraform` | Terraform |
+| `packer` | Packer |
 | `cmake` | CMake, moved to the front of PATH so it beats bundled copies |
 | `nasm` | NASM |
 | `perl` | Strawberry Perl |

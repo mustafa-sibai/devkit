@@ -84,6 +84,24 @@
         WingetId    = "Task.Task"
     }
     [PSCustomObject]@{
+        Id          = "terraform"
+        Name        = "Terraform"
+        Description = "Infrastructure as code (HashiCorp)"
+        Script      = "install-terraform.ps1"
+        Command     = "terraform"
+        Version     = { param($Exe) & $Exe version | Select-Object -First 1 }
+        WingetId    = "Hashicorp.Terraform"
+    }
+    [PSCustomObject]@{
+        Id          = "packer"
+        Name        = "Packer"
+        Description = "Builds VM images and templates (HashiCorp)"
+        Script      = "install-packer.ps1"
+        Command     = "packer"
+        Version     = { param($Exe) & $Exe version | Select-Object -First 1 }
+        WingetId    = "Hashicorp.Packer"
+    }
+    [PSCustomObject]@{
         Id          = "cmake"
         Name        = "CMake"
         Description = "C/C++ build system generator"
