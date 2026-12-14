@@ -41,6 +41,5 @@ elseif (git -C $devkit remote) {
 $script = "setup.ps1"
 if ($Uninstall) {
     $script = "uninstall.ps1"
-}
-& (Join-Path $devkit $script) -Project $PSScriptRoot
+}& (Join-Path $devkit $script) -Project $PSScriptRoot
 exit $LASTEXITCODE

@@ -1,6 +1,8 @@
 # Upgrades installed devkit tools, showing the installed and latest version of
 # each. Tools that are not installed are skipped.
 #
+# Pulls the latest devkit first, so the newest tool catalog and scripts are used.
+#
 # With a project that has a devkit.json, only the project's tools are upgraded,
 # plus PowerShell 7 and gum. Without one, every installed tool is.
 #
@@ -11,6 +13,24 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# --- Pull the latest devkit --------------------------------------------------
+
+if (git -C $PSScriptRoot remote) {
+    Write-Host "Updating devkit..."
+    $before = git -C $PSScriptRoot rev-parse HEAD
+    git -C $PSScriptRoot pull --ff-only --quiet
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Could not update devkit; using the copy in $PSScriptRoot."
+    }
+    elseif ((git -C $PSScriptRoot rev-parse HEAD) -ne $before) {
+        # This script changed on disk: run the new copy instead
+        & $PSCommandPath @PSBoundParameters
+        exit $LASTEXITCODE
+    }
+}
+
+# --- Upgrade -----------------------------------------------------------------
 
 $ScriptsDir = Join-Path $PSScriptRoot "scripts"
 . "$ScriptsDir\common.ps1"
