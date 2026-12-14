@@ -1,13 +1,25 @@
-# Upgrades every installed devkit tool, showing the installed and latest
-# version of each. Tools that are not installed are skipped.
+# Upgrades installed devkit tools, showing the installed and latest version of
+# each. Tools that are not installed are skipped.
+#
+# With a project that has a devkit.json, only the project's tools are upgraded,
+# plus PowerShell 7 and gum. Without one, every installed tool is.
 #
 # "Latest" is the newest version in winget's online catalog (or, for Go tools,
 # on the Go module proxy): the version an upgrade gets you.
+param(
+    [string]$Project
+)
 
 $ErrorActionPreference = "Stop"
 
 $ScriptsDir = Join-Path $PSScriptRoot "scripts"
 . "$ScriptsDir\common.ps1"
+
+$tools = @(Get-ToolCatalog)
+$projectTools = Read-ProjectManifest $Project
+if ($projectTools) {
+    $tools = @($tools | Where-Object { $_.Bootstrap -or $projectTools.Contains($_.Id) })
+}
 
 Assert-Winget
 
@@ -21,7 +33,7 @@ if ($LASTEXITCODE -eq $RebootRequiredExitCode) {
 $failed = @()
 $rebootNeeded = $false
 
-foreach ($tool in Get-ToolCatalog) {
+foreach ($tool in $tools) {
     Write-Host ""
     if (-not (Test-ToolInstalled $tool)) {
         Write-Host "$($tool.Name): not installed, skipping."

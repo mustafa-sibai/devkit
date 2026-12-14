@@ -41,16 +41,16 @@ PATH entries devkit added for a tool are removed too, once the tool's folder is 
 ## Updating tools
 
 ```powershell
-pwsh -File <devkit>\update-tools.ps1
+pwsh -File <devkit>\update-tools.ps1 -Project <project folder>
 ```
 
-Shows the installed and latest version of every installed tool and upgrades the ones that are behind. In a project, wire it to a task:
+Shows the installed and latest version of the project's tools (from its `devkit.json`), plus PowerShell 7 and gum, and upgrades the ones that are behind. Without `-Project` (or for a project with no `devkit.json`), it does this for every installed tool. In a project, wire it to a task:
 
 ```yaml
 update-tools:
-  desc: Upgrade the dev tools installed by devkit
+  desc: Upgrade this project's dev tools installed by devkit
   cmds:
-    - pwsh -NoProfile -ExecutionPolicy Bypass -File "${DEVKIT_HOME:-dependencies/devkit}/update-tools.ps1"
+    - pwsh -NoProfile -ExecutionPolicy Bypass -File "${DEVKIT_HOME:-dependencies/devkit}/update-tools.ps1" -Project "{{.ROOT_DIR}}"
 ```
 
 ## Tools
