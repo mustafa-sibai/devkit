@@ -52,6 +52,15 @@ if ($projectTools) {
 
 Assert-Winget
 
+# Says how to replace a copy winget cannot upgrade with one it can
+function Write-ReinstallHint($Tool) {
+    $exe = Get-ToolExe $Tool
+    if ($exe) {
+        Write-Host "  Installed at: $exe" -ForegroundColor Yellow
+    }
+    Write-Host "  Uninstall it, then run the project's setup.ps1 to install it through winget." -ForegroundColor Yellow
+}
+
 # PowerShell goes through its own script, which handles upgrading the running shell
 & "$ScriptsDir\install-powershell-core.ps1"
 if ($LASTEXITCODE -eq $RebootRequiredExitCode) {
@@ -83,10 +92,12 @@ foreach ($tool in $tools) {
             }
             if ($code -eq $WingetNotInstalled) {
                 Write-Host "$($tool.Name) was not installed through winget, so it cannot be upgraded here." -ForegroundColor Yellow
+                Write-ReinstallHint $tool
                 continue
             }
             if ($code -eq $WingetTechMismatch) {
-                Write-Host "$($tool.Name) has an update that winget cannot install over this copy. Uninstall it and run setup again to get it." -ForegroundColor Yellow
+                Write-Host "$($tool.Name) has an update that winget cannot install over this copy." -ForegroundColor Yellow
+                Write-ReinstallHint $tool
                 continue
             }
             if ($code -eq $WingetRebootRequired) {
